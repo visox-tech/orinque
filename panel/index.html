@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width" />
+    <title>Orinque</title>
+    <link rel="stylesheet" href="./panel.css" />
+  </head>
+  <body>
+    <header>
+      <div class="top">
+        <div class="scope" role="group" aria-label="Qué sesiones ver">
+          <button type="button" data-scope="workspace">Workspace</button>
+          <button type="button" data-scope="all">Todo</button>
+        </div>
+        <button type="button" id="refresh" class="icon" aria-label="Actualizar" title="Actualizar"></button>
+      </div>
+      <input id="search" type="search" placeholder="Buscar por nombre" aria-label="Buscar por nombre" />
+    </header>
+    <main id="list" aria-busy="true"><p class="empty">Cargando sesiones…</p></main>
+    <div id="toast" role="status" aria-live="polite" hidden></div>
+    <script type="module" src="./panel.ts"></script>
+  </body>
+</html>
