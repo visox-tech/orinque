@@ -1,0 +1,71 @@
+{
+  "$schema": "https://raw.githubusercontent.com/stablyai/orca/main/docs/schemas/plugins/orca-plugin.v2.schema.json",
+  "manifestVersion": 2,
+  "id": "orinque",
+  "name": "Orinque",
+  "version": "1.0.0",
+  "description": "Renombra, fija y ordena a mano las sesiones de tus agentes. Rename, pin and sort your agent sessions by hand.",
+  "author": {
+    "name": "Visox",
+    "url": "https://visox.tech"
+  },
+  "license": "AGPL-3.0-or-later",
+  "repository": "https://github.com/visox-tech/orinque",
+  "icon": "media/icon.png",
+  "cover": {
+    "path": "media/cover.png",
+    "alt": "Orinque: panel con sesiones fijadas arriba y el resto en orden manual"
+  },
+  "screenshots": [
+    {
+      "path": "media/flow-1.png",
+      "alt": "Una sesión se renombra dentro de la lista",
+      "caption": "Doble clic para renombrar"
+    },
+    {
+      "path": "media/flow-2.png",
+      "alt": "Una sesión se arrastra a otro lugar de la lista",
+      "caption": "Arrastra para ordenar"
+    }
+  ],
+  "engines": {
+    "orca": ">=1.4.323"
+  },
+  "execution": "trusted-worker",
+  "pluginApi": 1,
+  "main": "src/worker.ts",
+  "contributes": {
+    "panels": [
+      {
+        "id": "orinque",
+        "title": "Orinque",
+        "icon": {
+          "path": "M50 1.5a11.5 11.5 0 1 1 0 23a11.5 11.5 0 1 1 0 -23Z M33 29H67V47H33Z M33 51H67V69H33Z M6 73H94A44 24 0 0 1 80 97H20A44 24 0 0 1 6 73Z",
+          "viewBox": "0 0 100 100",
+          "mode": "fill"
+        },
+        "entry": "panel/index.html"
+      }
+    ]
+  },
+  "capabilities": [
+    {
+      "kind": "history:read"
+    },
+    {
+      "kind": "workspace:read"
+    },
+    {
+      "kind": "workspace:write"
+    },
+    {
+      "kind": "agent:read"
+    },
+    {
+      "kind": "agent:launch"
+    },
+    {
+      "kind": "storage:own"
+    }
+  ]
+}
