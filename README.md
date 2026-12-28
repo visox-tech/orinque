@@ -17,7 +17,7 @@
 Necesitas [Orca](https://orca.dev) 1.4.323 o posterior y su CLI. Abre una terminal y ejecuta:
 
 ```sh
-orca plugin install visox-tech/orinque@v1.0.0
+orca plugin install visox-tech/orinque@v1.0.1
 ```
 
 Revisa los permisos antes de aprobar. Abre **Orinque** desde la boya de la barra lateral. Elige **Workspace** o **Todo**, busca una sesión y selecciona **Fijar** en `···`. Quedará arriba aunque otras reciban mensajes.
@@ -40,7 +40,8 @@ Haz doble clic o pulsa `F2`. `Esc` cancela. En Hermes cambia el título real: us
 
 Selecciona **Manual** y arrastra desde los puntos de la izquierda. También puedes usar `Alt` + `↑` o `↓`, o el menú `···`. En **Recientes** solo puedes reordenar las fijadas.
 
-- **Abrir:** un clic enfoca la terminal activa o reanuda la sesión cerrada. Si figura activa pero no se encuentra su terminal, el panel avisa para evitar duplicarla.
+- **Abrir:** un clic enfoca la terminal activa o reanuda la sesión cerrada. Si Hermes aparece como **Desconectada**, revisa si sigue activo antes de usar **··· → Reanudar de todas formas**. La confirmación evita abrir otra copia por accidente.
+- **Estado de Hermes:** en Windows, Orinque consulta en modo de solo lectura las reservas de ejecución en `state.db` y usa `psutil` del entorno de Hermes para vincular procesos con terminales de Orca. Si no puede verificar la actividad, se guía por Orca. El panel visible se actualiza cada 15 segundos mientras no estés editando.
 - **Actualizar:** sincroniza las fijadas de Hermes. Orca entrega hasta 200 sesiones recientes; el panel conserva las fijadas fuera de esa ventana.
 
 ### Permisos y datos
@@ -70,6 +71,7 @@ El navegador usa el panel y el servicio reales con Orca y Hermes simulados. Para
 
 | Versión | Cambios |
 | --- | --- |
+| 1.0.1 | Recuperación de sesiones de Hermes, comprobación de terminales y reanudación manual con confirmación. |
 | 1.0.0 | Panel lateral, búsqueda, títulos, fijadas, orden manual y reanudación. |
 
 ## Licencia y soporte

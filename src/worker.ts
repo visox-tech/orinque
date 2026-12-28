@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Une Orca (historial, terminales), Hermes (títulos y fijadas) y lo guardado por la persona.
 import type { OrcaWorkerApi } from 'orca/worker'
-import { createHermes, NOT_FOUND, type HermesApi } from './hermes.ts'
+import { createHermes, NOT_FOUND, type HermesApi, type Runtime } from './hermes.ts'
 import {
   buildView,
   cleanTitle,
@@ -88,11 +88,35 @@ export function createService(orca: OrcaWorkerApi, hermes: HermesApi, staleMs = 
 
   const changed = () => orca.panels.post('changed')
 
-  async function agentsOf(id: string): Promise<Agent[]> {
-    try {
-      return (await orca.host.call('agents.list', { workspaceId: id })).agents
-    } catch {
-      return [] // Un workspace que se acaba de cerrar no debe romper la lista.
+  async function inspect(ids: string[], rows: Session[]) {
+    const local = rows.filter(s => s.agent === 'hermes').map(s => s.sessionId)
+    const info = hermes.runtime?.(local).catch((): Runtime => ({})) ?? Promise.resolve<Runtime>({})
+    let incomplete = false
+    const groups = await Promise.all(ids.map(async workspaceId => {
+      try {
+        const [group, tabs] = await Promise.all([
+          orca.host.call('agents.list', { workspaceId }),
+          orca.host.call('terminal.list', { workspaceId })
+        ])
+        if (tabs.truncated) incomplete = true
+        return { agents: group.agents as Agent[], tabs: tabs.terminals.map(t => t.id) }
+      } catch { incomplete = true; return { agents: [], tabs: [] } }
+    }))
+    const tabs = new Set(groups.flatMap(g => g.tabs))
+    const linked = new Map<string, Agent>()
+    for (const a of groups.flatMap(g => g.agents)) {
+      if (a.agent && a.sessionId && a.terminalId && tabs.has(a.terminalId)) linked.set(`${a.agent}:${a.sessionId}`, a)
+    }
+    const runtime = await info
+    return (s: Session) => {
+      const a = linked.get(keyOf(s))
+      if (s.agent !== 'hermes') return { terminal: a?.terminalId, state: a?.state, ambiguous: s.running }
+      const r = runtime[s.sessionId]
+      const terminal = r?.terminal && tabs.has(r.terminal) ? r.terminal : a?.terminalId
+      const ambiguous = !!(r?.busy || r?.unbound || r?.terminal || (!r && s.running) || incomplete)
+      const state: AgentState = !terminal ? (ambiguous ? 'disconnected' : 'closed')
+        : r?.busy ? 'working' : a?.state === 'blocked' ? 'blocked' : 'available'
+      return { terminal, state, ambiguous }
     }
   }
 
@@ -119,11 +143,15 @@ export function createService(orca: OrcaWorkerApi, hermes: HermesApi, staleMs = 
         errors.set(keyOf(session), 'Hermes aceptó el nombre, pero Orca sigue mostrando el anterior')
       }
     }
-    const busy = new Set(sessions.flatMap((s) => (s.running && s.workspaceId ? [s.workspaceId] : [])))
-    const agents = (await Promise.all([...busy].map(agentsOf))).flat()
-    states = new Map(
-      agents.flatMap((a) => (a.agent && a.sessionId ? [[`${a.agent}:${a.sessionId}`, a.state] as const] : []))
-    )
+    const rows = [...sessions, ...Object.values((await load()).snapshots)]
+    const ids = new Set(rows.flatMap(s => (s.running || s.agent === 'hermes') && s.workspaceId ? [s.workspaceId] : []))
+    if (active && !ids.size) ids.add(active)
+    const status = await inspect([...ids], rows)
+    states = new Map()
+    for (const row of rows) {
+      const { state } = status(row)
+      if (state) states.set(keyOf(row), state)
+    }
     await change((current) => reconcile(current, sessions))
   }
 
@@ -246,27 +274,19 @@ export function createService(orca: OrcaWorkerApi, hermes: HermesApi, staleMs = 
     })
   }
 
-  /** La terminal que ya tiene esta sesión, en cualquier workspace. */
-  async function terminalOf(session: Session): Promise<string | null> {
-    const { workspaces } = await orca.host.call('workspace.list', {})
-    const ids = workspaces.filter((w) => w.hostId === null || w.hostId === 'local').map((w) => w.id)
-    const ordered = [...new Set([...(session.workspaceId ? [session.workspaceId] : []), ...ids])]
-    const agents = (await Promise.all(ordered.map(agentsOf))).flat()
-    return (
-      agents.find((a) => a.terminalId && a.agent === session.agent && a.sessionId === session.sessionId)
-        ?.terminalId ?? null
-    )
-  }
-
-  async function openNow(key: string): Promise<{ focused: boolean; started: boolean }> {
-    await refresh() // «Corriendo» debe ser de ahora, no de la última vez que se dibujó.
+  async function openNow(key: string, force: boolean): Promise<{ focused: boolean; started: boolean }> {
+    await refresh()
     const session = await required(key)
-    const live = await terminalOf(session)
+    const { workspaces, truncated } = await orca.host.call('workspace.list', {})
+    const ids = workspaces.filter(w => w.hostId === null || w.hostId === 'local').map(w => w.id)
+    if (session.workspaceId) ids.push(session.workspaceId)
+    const resolve = await inspect([...new Set(ids)], [session])
+    const { terminal: live, ambiguous } = resolve(session)
     if (live) {
       return { ...(await orca.host.call('terminal.focus', { terminalId: live })), started: false }
     }
-    if (session.running) {
-      throw new Error('Está corriendo, pero Orca no indica en qué terminal. No la abro otra vez para no duplicarla')
+    if ((ambiguous || truncated) && !(force && isHermes(key))) {
+      throw new Error(isHermes(key) ? 'Sin terminal confirmada. Usa ··· → Reanudar de todas formas.' : 'No se pudo descartar otra terminal activa')
     }
     const target = session.workspaceId ?? (await orca.host.call('workspace.readContext', {}))?.workspaceId
     if (!target) {
@@ -279,12 +299,12 @@ export function createService(orca: OrcaWorkerApi, hermes: HermesApi, staleMs = 
     return { ...(await orca.host.call('terminal.focus', { terminalId })), started }
   }
 
-  function open(key: string): Promise<{ focused: boolean; started: boolean }> {
+  function open(key: string, force: boolean): Promise<{ focused: boolean; started: boolean }> {
     const current = opening.get(key)
     if (current) {
       return current // Dos clics seguidos no abren dos terminales.
     }
-    const run = openNow(key).finally(() => opening.delete(key))
+    const run = openNow(key, force).finally(() => opening.delete(key))
     opening.set(key, run)
     return run
   }
@@ -322,7 +342,7 @@ export function createService(orca: OrcaWorkerApi, hermes: HermesApi, staleMs = 
       errors.delete(key)
       return view()
     },
-    open: ({ key }) => open(key)
+    open: ({ key, force }) => open(key, force === true)
   }
   /** Para las pruebas: espera a que Hermes termine lo que tiene en fila. */
   return { handlers, settled: () => hermesWork }

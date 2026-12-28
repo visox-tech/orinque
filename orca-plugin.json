@@ -3,7 +3,7 @@
   "manifestVersion": 2,
   "id": "orinque",
   "name": "Orinque",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Renombra, fija y ordena a mano las sesiones de tus agentes. Rename, pin and sort your agent sessions by hand.",
   "author": {
     "name": "Visox",

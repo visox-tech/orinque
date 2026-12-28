@@ -5,7 +5,7 @@ declare module 'node:child_process' {
     stdin: { write(text: string): boolean; end(): void; on(event: 'error', fn: (e: Error) => void): void }
     stdout: { setEncoding(e: string): void; on(event: 'data', fn: (chunk: string) => void): void }
     stderr: { setEncoding(e: string): void; on(event: 'data', fn: (chunk: string) => void): void }
-    on(event: 'exit', fn: (code: number | null) => void): void
+    on(event: 'exit' | 'close', fn: (code: number | null) => void): void
     on(event: 'error', fn: (error: Error) => void): void
     kill(): boolean
   }

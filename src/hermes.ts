@@ -7,7 +7,9 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 export type PinnedSession = { id: string; title: string; updatedAt: number; messageCount: number }
+export type Runtime = Record<string, { busy: boolean; terminal?: string; unbound?: boolean }>
 export type HermesApi = {
+  runtime?(ids: string[]): Promise<Runtime>
   rename(id: string, title: string): Promise<void>
   pin(id: string, pinned: boolean): Promise<void>
   /** `known`: si Hermes tiene fijado cada id (null: no lo conoce). `pinned`: todas las fijadas. */
@@ -152,6 +154,27 @@ export function createHermes(
   }
 
   return {
+    runtime: async (ids) => {
+      if (!ids.length || process.platform !== 'win32') return {}
+      const { file, args } = launch()
+      return new Promise<Runtime>((resolve) => {
+        const probe = spawn(file, ['-I', join(dirname(args[1]), 'runtime.py'), args[3]], {
+          windowsHide: true, stdio: ['pipe', 'pipe', 'ignore']
+        })
+        const timer = setTimeout(() => { probe.kill(); resolve({}) }, 5000)
+        let output = ''
+        probe.stdout.setEncoding('utf8')
+        probe.stdout.on('data', (part) => { output += part })
+        probe.stdin.on('error', () => {})
+        probe.on('error', () => { clearTimeout(timer); resolve({}) })
+        probe.on('close', (code) => {
+          clearTimeout(timer)
+          try { resolve(code === 0 ? JSON.parse(output) : {}) } catch { resolve({}) }
+        })
+        probe.stdin.write(JSON.stringify(ids) + '\n')
+        probe.stdin.end()
+      })
+    },
     rename: async (id, title) => void (await call('rename', { session: id, title })),
     pin: async (id, pinned) => void (await call('pin', { session: id, pinned })),
     pins: async (ids) =>

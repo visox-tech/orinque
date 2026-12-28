@@ -170,7 +170,7 @@ export function buildView(input: ViewInput): View {
     renamesInAgent: isHermes(key),
     updatedAt: s.updatedAt,
     messageCount: s.messageCount,
-    running: s.running,
+    running: isHermes(key) ? ['available', 'working', 'waiting', 'blocked'].includes(input.states.get(key) ?? '') : s.running,
     state: input.states.get(key) ?? null,
     pinned: isPinned(key),
     saving: pending.has(key),

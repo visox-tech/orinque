@@ -29,6 +29,7 @@ async function setup(options: { sessions?: unknown[]; agents?: unknown; hermes?:
       'workspace.readContext': { workspaceId: 'w1', branch: 'main', displayName: 'tienda', terminals: [] },
       'workspace.list': { workspaces: [workspace('w1'), workspace('w2')], truncated: false },
       'agent.listSessions': { sessions: options.sessions ?? [session('h', 'hermes'), session('c', 'claude')], truncated: false },
+      'terminal.list': { terminals: [{ id: 't1' }], truncated: false },
       'agents.list': options.agents ?? { agents: [] },
       'terminal.focus': { focused: true },
       'agent.resume': { terminalId: 'nueva', started: true }
@@ -156,4 +157,33 @@ test('cerrada: se reanuda una sola vez aunque haya dos clics', async () => {
   await Promise.all([t.ask('open', { key: 'hermes:h' }), t.ask('open', { key: 'hermes:h' })])
   assert.equal(t.host.callsOf('agent.resume').length, 1)
   assert.deepEqual(t.worker.refusals, [])
+})
+const ghost = session('h', 'hermes', { running: true })
+const detached = { agents: [{ terminalId: null, title: null, agent: 'hermes', state: 'working', stateStartedAt: 1, sessionId: 'h' }] }
+test('cierre: un estado de historial sin terminal no es trabajo', async () => {
+  const t = await setup({ sessions: [ghost], agents: detached, hermes: { runtime: async () => ({ h: { busy: false } }) } })
+  const r = row(await t.ask('list'), 'hermes:h')
+  assert.equal(r?.state, 'closed')
+  assert.equal(r?.running, false)
+  await t.ask('open', { key: 'hermes:h' })
+  assert.equal(t.host.callsOf('agent.resume').length, 1)
+})
+test('una terminal sin vínculo de historial se recupera por id exacto', async () => {
+  const t = await setup({ sessions: [ghost], hermes: { runtime: async () => ({ h: { busy: false, terminal: 't1' } }) } })
+  assert.equal(row(await t.ask('list'), 'hermes:h')?.state, 'available')
+  await t.ask('open', { key: 'hermes:h', force: true })
+  assert.equal(t.host.callsOf('agent.resume').length, 0)
+  assert.equal(t.host.callsOf('terminal.focus').length, 1)
+})
+test('reserva activa sin terminal: desconectada, confirmación explícita', async () => {
+  const t = await setup({ sessions: [ghost], agents: detached, hermes: { runtime: async () => ({ h: { busy: true } }) } })
+  assert.equal(row(await t.ask('list'), 'hermes:h')?.state, 'disconnected')
+  await assert.rejects(t.ask('open', {key:'hermes:h'}))
+  await t.ask('open', {key:'hermes:h', force:true})
+  assert.equal(t.host.callsOf('agent.resume').length, 1)
+})
+test('una terminal ya retirada de Orca no recibe el foco', async () => {
+  const t = await setup({ sessions: [ghost], agents: {agents:[{...detached.agents[0],terminalId:'gone'}]}, hermes: {runtime:async()=>({h:{busy:false}})} })
+  await t.ask('open',{key:'hermes:h'})
+  assert.equal(t.host.callsOf('agent.resume').length,1)
 })
