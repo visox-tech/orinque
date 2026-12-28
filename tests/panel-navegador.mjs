@@ -39,6 +39,7 @@ const host = {
   'agent.listSessions': ({ workspaceId }) => ({ sessions: sessions.filter((s) => !workspaceId || s.workspaceId === workspaceId), truncated: true }),
   'agents.list': ({ workspaceId }) => ({ agents: sessions.filter((s) => s.running && s.workspaceId === workspaceId)
     .map((s, i) => ({ terminalId: 't-' + s.sessionId, agent: s.agent, sessionId: s.sessionId, state: i ? 'blocked' : 'working' })) }),
+  'terminal.list': () => ({ terminals: sessions.filter(s => s.running).map(s => ({ id: 't-' + s.sessionId })), truncated: false }),
   'terminal.focus': () => ({ focused: true }),
   'agent.resume': ({ sessionId }) => ({ terminalId: 'nueva-' + sessionId, started: true })
 }
@@ -274,6 +275,17 @@ try {
     await click(row('hermes:s2') + `.querySelector('.problem button')`)
     await until(`!${row('hermes:s2')}.querySelector('.problem')`)
     failHermes = null
+  })
+  await check('recuperación manual: cancelar no abre y confirmar reanuda una vez', async () => {
+    calls.length = 0
+    for (const choice of [0, 1]) {
+      await click(row('hermes:s4') + `.querySelector('[aria-haspopup]')`)
+      await click(menuItem('Reanudar de todas formas'))
+      await until(`document.querySelector('dialog[open]') !== null`)
+      await click(`document.querySelectorAll('dialog button')[${choice}]`)
+      await sleep(400)
+      assert.equal(calls.filter(([m]) => m === 'agent.resume').length, choice)
+    }
   })
   await check('un clic: enfoca la abierta y reanuda la cerrada', async () => {
     calls.length = 0

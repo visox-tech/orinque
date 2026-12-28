@@ -61,3 +61,6 @@ li.failed { flex-wrap: wrap; }
 .menu button:disabled { opacity: 0.45; cursor: default; }
 #toast { position: fixed; inset: auto 10px 10px; z-index: 6; padding: 9px 12px; background: var(--orca-popover); color: var(--orca-popover-foreground); border: 1px solid var(--orca-border); border-left: 3px solid var(--orca-destructive); border-radius: var(--orca-radius, 8px); }
 @media (prefers-reduced-motion: reduce) { .busy svg { animation: none; } }
+dialog { max-width: 90%; background: Canvas; color: CanvasText; border: 1px solid GrayText; border-radius: 8px; padding: 12px; overflow-wrap: anywhere; }
+dialog::backdrop { background: #0008; }
+dialog button { padding: 6px; margin-right: 4px; border: 1px solid GrayText; border-radius: 5px; }

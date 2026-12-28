@@ -11,7 +11,7 @@ const AGENTS: Record<string, string> = {
   hermes: 'Hermes', claude: 'Claude', codex: 'Codex', opencode: 'OpenCode', gemini: 'Gemini',
   cursor: 'Cursor', copilot: 'Copilot', antigravity: 'Antigravity', grok: 'Grok', kimi: 'Kimi', pi: 'Pi'
 }
-const STATES = { working: 'Trabajando', blocked: 'Te necesita', waiting: 'Te espera', done: 'Terminó' }
+const STATES = { working: 'Trabajando', blocked: 'Te necesita', waiting: 'Te espera', done: 'Terminó', available: 'Disponible', closed: 'Cerrada', disconnected: 'Desconectada' }
 
 const list = document.getElementById('list') as HTMLElement
 const search = document.getElementById('search') as HTMLInputElement
@@ -101,11 +101,11 @@ const rowNode = (key: string) =>
   [...list.querySelectorAll<HTMLElement>('li')].find((node) => node.dataset.key === key) ?? null
 const focusRow = (key: string) => rowNode(key)?.querySelector<HTMLElement>('.open')?.focus()
 
-async function openSession(row: Row): Promise<void> {
+async function openSession(row: Row, force = false): Promise<void> {
   const node = rowNode(row.key)
   node?.setAttribute('aria-busy', 'true')
   try {
-    const { focused } = await ask('open', { key: row.key })
+    const { focused } = await ask('open', { key: row.key, force })
     if (!focused) say('La sesión está abierta, pero Orca no cambió a su terminal')
   } catch (error) {
     say(why(error))
@@ -152,6 +152,18 @@ function openMenu(row: Row, opener: HTMLElement): void {
     ['Subir', () => step(row, -1), !canOrder(row) || at === 0],
     ['Bajar', () => step(row, 1), !canOrder(row) || at === rows.length - 1]
   ]
+  if (row.agent === 'hermes') items.push(['Reanudar de todas formas', () => {
+    const box = el('dialog', { 'aria-label': 'Confirmar reanudación' })
+    const cancel = el('button', { type: 'button' }, 'Cancelar')
+    const yes = el('button', { type: 'button' }, 'Reanudar')
+    cancel.onclick = () => box.close()
+    yes.onclick = () => { box.close(); void openSession(row, true) }
+    box.onclose = () => box.remove()
+    box.append(el('p', {}, `¿Reanudar «${row.title}»? Si sigue activa sin identificar, podrías duplicarla.`), cancel, yes)
+    document.body.append(box)
+    box.showModal()
+    cancel.focus()
+  }])
   if (row.aliased) items.push(['Quitar mi nombre', () => void act('rename', { key: row.key, title: '' })])
   menu = el('div', { class: 'menu', role: 'menu' })
   for (const [label, run, disabled] of items) {
@@ -201,8 +213,9 @@ function drawRow(row: Row): HTMLLIElement {
 
   const meta = el('span', { class: 'meta' })
   if (row.saving) meta.append(el('span', { class: 'live' }, 'Guardando…'))
+  else if (row.state === 'closed') meta.append(el('span', { class: 'rest' }, 'Cerrada · '))
   else if (row.running || row.state) {
-    const tone = row.state === 'blocked' || row.state === 'waiting' ? 'attention' : 'live'
+    const tone = row.state === 'disconnected' || row.state === 'blocked' || row.state === 'waiting' ? 'attention' : 'live'
     meta.append(el('span', { class: 'dot ' + tone }), el('span', { class: tone }, row.state ? STATES[row.state] : 'Abierta'))
   }
   meta.append(el('span', { class: 'rest' }, AGENTS[row.agent] ?? row.agent, ' · ',
@@ -389,6 +402,9 @@ const reload = () => {
 }
 orca.plugin.on('changed', reload)
 orca.on('workspace.changed', reload)
+setInterval(() => {
+  if (!document.hidden && !editing && !menu && !drag && !document.querySelector('dialog, [aria-busy=true]')) reload()
+}, 15_000)
 orca.on('agent.status.changed', reload)
 setInterval(() => {
   for (const time of list.querySelectorAll<HTMLElement>('time')) time.textContent = ago(Number(time.dataset.at))

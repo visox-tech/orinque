@@ -2,7 +2,7 @@
 // Contrato entre el panel y el worker.
 export type Scope = 'workspace' | 'all'
 export type Mode = 'manual' | 'recent'
-export type AgentState = 'working' | 'blocked' | 'waiting' | 'done'
+export type AgentState = 'working' | 'blocked' | 'waiting' | 'done' | 'available' | 'closed' | 'disconnected'
 
 export type Row = {
   key: string
@@ -42,5 +42,5 @@ export type Requests = {
   pin: { input: { key: string; pinned: boolean }; output: View }
   move: { input: { key: string; before?: string; after?: string }; output: View }
   dismiss: { input: { key: string }; output: View }
-  open: { input: { key: string }; output: { focused: boolean; started: boolean } }
+  open: { input: { key: string; force?: boolean }; output: { focused: boolean; started: boolean } }
 }
