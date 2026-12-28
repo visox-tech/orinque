@@ -1,0 +1,69 @@
+---
+import content from './content.json'
+import './site.css'
+interface Props { lang: 'es' | 'en' }
+const { lang } = Astro.props
+const t = (es: string, en: string) => lang === 'es' ? es : en
+const { description, shots, faq } = content[lang]
+const repo = 'https://github.com/visox-tech/orinque'
+const copy = t('Copiar comando', 'Copy command')
+---
+<!doctype html>
+<!-- KYMA AI Automation Agency Page · INSTALANDING.AI (MIT) · https://instalanding.ai/prompt/kyma-ai-automation-agency-page -->
+<html lang={lang}>
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Orinque by Visox · {t('Sesiones de Orca', 'Orca sessions')}</title>
+  <meta name="description" content={description} />
+  <link rel="canonical" href={new URL(Astro.url.pathname, Astro.site)} />
+  <link rel="alternate" hreflang="es" href={Astro.site} />
+  <link rel="alternate" hreflang="en" href={new URL('/en/', Astro.site)} />
+  <link rel="icon" href="/icon.png" />
+  <link rel="preload" href="/big-shoulders-stencil-800.woff2" as="font" type="font/woff2" crossorigin />
+</head>
+<body id="top">
+  <a class="skip" href="#guide">{t('Saltar a la guía', 'Skip to guide')}</a>
+  <div class="gridlines" aria-hidden="true"><div class="wrap"><i></i><i></i><i></i><i></i></div></div>
+  <header><nav class="wrap">
+    <a href="#top"><img src="/logo-dark.svg" alt="Orinque" /></a>
+    <a class="link" href={t('/en/', '/')} lang={t('en','es')}>{t('EN','ES')}</a>
+    <a class="link github" href={repo}>GitHub ↗</a>
+    <a class="install" href="#install">{t('Instalar','Install')}</a>
+  </nav></header>
+  <main>
+    <section class="hero dark"><div class="wrap">
+      <div class="hero-copy">
+        <div class="lbl">{t('Plugin para Orca', 'Orca plugin')}<span class="lime cur">_</span></div>
+        <h1>{t('Tus sesiones,', 'Your sessions,')} <span class="lime">{t('siempre a la vista.', 'always in sight.')}</span></h1>
+        <p class="sub">{description}</p>
+        <div class="cta" id="install">
+          <button class="btn" id="copy" data-label={copy}><span role="status">{copy}</span><span aria-hidden="true">⧉</span></button>
+          <code>orca plugin install visox-tech/orinque@v1.0.0</code>
+        </div>
+      </div>
+      <figure>
+        <figcaption class="mono">{t('Panel de Orinque','Orinque sidebar · ES')}<button id="expand">{t('Ampliar','Expand')} ↗</button></figcaption>
+        <button class="screen" aria-label={t('Ampliar captura','Enlarge screenshot')}>
+          {shots.map(([src,alt], i) => <img src={'/'+src} alt={alt} aria-hidden={String(i!==0)} decoding="async" />)}
+        </button>
+        <div class="tabs">{shots.map(([,,label], i) => <button aria-pressed={String(i===0)}>{label}</button>)}</div>
+      </figure>
+    </div></section>
+    <dialog aria-label={t('Captura completa','Full screenshot')}>
+      <button autofocus>{t('Cerrar','Close')} ×</button><img src={'/'+shots[0][0]} alt={shots[0][1]} />
+    </dialog>
+    <section class="guide" id="guide"><div class="wrap">
+      <h2>{t('Primeros pasos','Getting started')}</h2>
+      <div>{faq.map(([q,answer],i) => (
+        <details open={i===0}>
+          <summary>{q}<span aria-hidden="true">+</span></summary>
+          <div class="answer"><p>{answer}</p></div>
+        </details>
+      ))}</div>
+    </div></section>
+  </main>
+  <footer><div class="wrap mono"><a href="https://visox.tech">Orinque by Visox</a><a href={repo}>GitHub ↗</a><a href={repo+'/blob/main/LICENSE'}>AGPL-3.0-or-later</a><a href={repo+'/releases/tag/v1.0.0'}>v1.0.0 ↗</a></div></footer>
+  <script src="./site.js"></script>
+</body>
+</html>

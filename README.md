@@ -6,7 +6,7 @@
 </p>
 <h1 align="center">Orinque <a href="https://visox.tech">by Visox</a></h1>
 <p align="center">Ponle nombre a cada sesión de Orca, fija las que necesitas y vuelve a ellas con un clic.</p>
-<p align="center"><a href="#inicio">Inicio rápido</a> · <a href="#galeria">Capturas</a> · <a href="#desarrollo">Desarrollo</a> · <a href="docs/SPEC.md">Diseño y límites</a></p>
+<p align="center"><a href="https://orinque.visox.tech">Web</a> · <a href="#inicio">Inicio rápido</a> · <a href="#galeria">Capturas</a> · <a href="#desarrollo">Desarrollo</a> · <a href="docs/SPEC.md">Diseño y límites</a></p>
 
 ![Panel de Orinque con dos sesiones fijadas y el resto en orden manual](media/cover.png)
 
@@ -54,6 +54,8 @@ Para quitarlo: `orca plugin uninstall visox-tech.orinque`. Se pierden el orden y
 <a id="desarrollo"></a>
 
 ## Desarrollo
+
+La [web bilingüe](https://orinque.visox.tech) se genera con Astro en [web/](web/). Con Node 24, ejecuta `npm ci` y `npm run dev` dentro de esa carpeta. `npm run build` genera el sitio estático en `web/dist/`.
 
 Desde la raíz, con Orca, Node.js 24 y Edge o Chrome (puedes indicar `BROWSER_PATH`):
 
