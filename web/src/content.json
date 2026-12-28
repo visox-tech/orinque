@@ -1,0 +1,70 @@
+{
+  "es": {
+    "description": "Renombra, fija y ordena las sesiones de tus agentes en Orca. Vuelve a la terminal que necesitas con un clic.",
+    "shots": [
+      [
+        "panel-dark.png",
+        "Dos sesiones fijadas sobre la lista manual",
+        "Fijar"
+      ],
+      [
+        "renombrando.png",
+        "Edición del título dentro del panel",
+        "Renombrar"
+      ],
+      [
+        "arrastrando.png",
+        "Una línea indica dónde se soltará la sesión",
+        "Ordenar"
+      ]
+    ],
+    "faq": [
+      [
+        "¿Cómo lo instalo?",
+        "Pega el comando en una terminal con la CLI de Orca 1.4.323 o posterior. Revisa los permisos y, si estás de acuerdo, aprueba la instalación. Busca la boya en la barra lateral."
+      ],
+      [
+        "¿Cómo cambio el orden?",
+        "Elige Manual y arrastra desde los puntos a la izquierda del título. También puedes usar Alt + ↑ o ↓. En Recientes solo se mueven las fijadas."
+      ],
+      [
+        "¿Qué guarda Orinque?",
+        "Es un plugin de confianza que se ejecuta con los permisos de tu usuario. En Hermes modifica títulos y fijadas mediante su entorno Python local. Para otros agentes guarda alias y fijadas en el plugin. Orca comparte hasta 200 sesiones recientes."
+      ]
+    ]
+  },
+  "en": {
+    "description": "Rename, pin and reorder your agent sessions in Orca. Get back to the right terminal in one click.",
+    "shots": [
+      [
+        "panel-dark.png",
+        "Two pinned sessions above the manual list",
+        "Pin"
+      ],
+      [
+        "renombrando.png",
+        "Editing a session title in the sidebar",
+        "Rename"
+      ],
+      [
+        "arrastrando.png",
+        "A line marks the drop position",
+        "Reorder"
+      ]
+    ],
+    "faq": [
+      [
+        "How do I install it?",
+        "Paste the command into a terminal with the Orca CLI, version 1.4.323 or newer. Review the permissions and approve if you agree. Look for the buoy in the sidebar. The plugin interface is in Spanish."
+      ],
+      [
+        "How do I reorder sessions?",
+        "Choose Manual and drag the handle beside the title, or use Alt + ↑ or ↓. In Recientes, only pinned sessions can move."
+      ],
+      [
+        "What does Orinque store?",
+        "This trusted plugin runs with your user permissions. It updates titles and pins in Hermes through its local Python environment. For other agents, aliases and pins stay in the plugin. Orca shares up to 200 recent sessions."
+      ]
+    ]
+  }
+}

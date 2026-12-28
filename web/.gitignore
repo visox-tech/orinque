@@ -1,0 +1,7 @@
+dist/
+.astro/
+.vercel/
+.env*
+
+.vercel
+.env*

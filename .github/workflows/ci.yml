@@ -16,3 +16,17 @@ jobs:
           node-version: 24
       - run: python3 -m py_compile src/hermes_helper.py
       - run: node tests/panel-navegador.mjs
+  web:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci
+      - run: npm run build
+      - run: test -s dist/index.html && test -s dist/en/index.html
